@@ -18,9 +18,10 @@ function isRole(v: string | null): v is Role {
 function read(): Role | null {
   try {
     const v = window.localStorage.getItem(STORAGE_KEY);
-    return isRole(v) ? v : null;
+    // Profile picker is paused for now: default to Cyber / Admin.
+    return isRole(v) ? v : "cyber";
   } catch {
-    return null;
+    return "cyber";
   }
 }
 

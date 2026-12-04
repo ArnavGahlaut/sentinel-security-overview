@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Radar, Search, RefreshCw } from "lucide-react";
@@ -16,6 +16,29 @@ import { intrusionQuery } from "@/services/queries";
 import { threatLabel } from "@/lib/security";
 import type { Alert } from "@/services/api";
 import { cn } from "@/lib/utils";
+import {
+  incidentStatusMap,
+  matchesTriageStatus,
+  readIncidentReports,
+  type TriageStatus,
+} from "@/lib/jarvis";
+
+function subscribeReports(cb: () => void) {
+  window.addEventListener("sentinel:incident-reports", cb);
+  window.addEventListener("storage", cb);
+  return () => {
+    window.removeEventListener("sentinel:incident-reports", cb);
+    window.removeEventListener("storage", cb);
+  };
+}
+
+const STATUSES: { value: TriageStatus; label: string }[] = [
+  { value: "all", label: "Any status" },
+  { value: "open", label: "Needs triage" },
+  { value: "acknowledged", label: "Acknowledged" },
+  { value: "ignored", label: "Ignored" },
+];
+const SEVERITY_RANK: Record<string, number> = { critical: 4, high: 3, medium: 2, low: 1 };
 
 export const Route = createFileRoute("/blue-team/threats")({
   validateSearch: (search: Record<string, unknown>): { alert?: string } =>
@@ -47,6 +70,11 @@ function Threats() {
   const { data, isLoading, isError, error, refetch } = useQuery(intrusionQuery());
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("All");
   const [search, setSearch] = useState("");
+  const [status, setStatus] = useState<TriageStatus>("open");
+  const [type, setType] = useState("all");
+  const [sort, setSort] = useState<"newest" | "severity">("newest");
+  const reports = useSyncExternalStore(subscribeReports, readIncidentReports, () => []);
+  const statuses = useMemo(() => incidentStatusMap(reports), [reports]);
   const routeSearch = Route.useSearch();
   const navigate = useNavigate();
 
@@ -61,16 +89,28 @@ function Threats() {
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return alerts.filter((a) => {
+    const list = alerts.filter((a) => {
       const sevOk = filter === "All" || a.severity.toLowerCase() === filter.toLowerCase();
       const searchOk =
         !q ||
         a.source_ip.toLowerCase().includes(q) ||
         a.message.toLowerCase().includes(q) ||
         threatLabel(a.type).toLowerCase().includes(q);
-      return sevOk && searchOk;
+      const typeOk = type === "all" || a.type === type;
+      return sevOk && searchOk && typeOk && matchesTriageStatus(a.id, status, statuses);
     });
-  }, [alerts, filter, search]);
+    if (sort === "severity") {
+      list.sort(
+        (x, y) =>
+          (SEVERITY_RANK[y.severity.toLowerCase()] ?? 0) -
+          (SEVERITY_RANK[x.severity.toLowerCase()] ?? 0),
+      );
+    }
+    return list;
+  }, [alerts, filter, search, type, status, statuses, sort]);
+  const types = useMemo(() => [...new Set(alerts.map((a) => a.type))], [alerts]);
+  const countFor = (s: TriageStatus) =>
+    alerts.filter((a) => matchesTriageStatus(a.id, s, statuses)).length;
 
   return (
     <AppShell>
@@ -107,6 +147,40 @@ function Threats() {
                 </button>
               ))}
             </div>
+            <select
+              aria-label="Triage status"
+              value={status}
+              onChange={(e) => setStatus(e.target.value as TriageStatus)}
+              className="h-9 rounded-md border border-border/70 bg-background px-2 text-xs"
+            >
+              {STATUSES.map((s) => (
+                <option key={s.value} value={s.value}>
+                  {s.label} ({countFor(s.value)})
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Threat type"
+              value={type}
+              onChange={(e) => setType(e.target.value)}
+              className="h-9 rounded-md border border-border/70 bg-background px-2 text-xs"
+            >
+              <option value="all">All threat types</option>
+              {types.map((t) => (
+                <option key={t} value={t}>
+                  {threatLabel(t)}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Sort alerts"
+              value={sort}
+              onChange={(e) => setSort(e.target.value as "newest" | "severity")}
+              className="h-9 rounded-md border border-border/70 bg-background px-2 text-xs"
+            >
+              <option value="newest">Newest first</option>
+              <option value="severity">Highest severity first</option>
+            </select>
             <div className="relative min-w-[220px] flex-1">
               <Search
                 className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
@@ -142,7 +216,12 @@ function Threats() {
             ) : (
               <div className="space-y-3">
                 {visible.map((a) => (
-                  <AlertRow key={a.id} alert={a} onSelect={selectAlert} />
+                  <AlertRow
+                    key={a.id}
+                    alert={a}
+                    onSelect={selectAlert}
+                    status={statuses.get(a.id)}
+                  />
                 ))}
               </div>
             )}

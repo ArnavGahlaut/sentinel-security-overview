@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { CalendarCheck, GraduationCap, ShieldCheck, Terminal } from "lucide-react";
 
 import { homeFor, setRole, type Role } from "@/lib/role";
@@ -17,6 +17,10 @@ export const Route = createFileRoute("/login")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
+  // Profile picker paused for now; everyone enters as Cyber / Admin.
+  beforeLoad: () => {
+    throw redirect({ to: "/overview" });
+  },
   component: Login,
 });
 

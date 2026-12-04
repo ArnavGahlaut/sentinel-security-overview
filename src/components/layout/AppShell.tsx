@@ -1,11 +1,11 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useSyncExternalStore } from "react";
-import { LogOut, ShieldOff, Volume2, VolumeX } from "lucide-react";
+import { ShieldOff, Volume2, VolumeX } from "lucide-react";
 import { AppSidebar } from "./AppSidebar";
 import { ConnectionBadge } from "@/components/soc/ConnectionBadge";
 import { Button } from "@/components/ui/button";
-import { ROLE_LABELS, homeFor, setRole, useRole, type Role } from "@/lib/role";
+import { ROLE_LABELS, homeFor, useRole, type Role } from "@/lib/role";
 import { getAlertVoiceEnabled, setAlertVoiceEnabled, subscribeAlertVoice } from "@/lib/jarvis";
 
 /** `allow` lists the profiles that may open the page; Blue Team pages default to Cyber / Admin only. */
@@ -79,16 +79,6 @@ export function AppShell({ children, allow = ["cyber"] }: { children: ReactNode;
             <span className="rounded-full border border-border px-3 py-1 text-xs font-medium">
               {ROLE_LABELS[role]}
             </span>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                setRole(null);
-                void navigate({ to: "/login" });
-              }}
-            >
-              <LogOut className="size-4" aria-hidden /> Switch profile
-            </Button>
           </div>
         </header>
         <main className="min-w-0 flex-1 px-4 py-6 md:px-8 md:py-8">

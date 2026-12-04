@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { CheckCircle2, FileText, Trash2, XCircle } from "lucide-react";
+import { CheckCircle2, Download, FileText, Trash2, XCircle } from "lucide-react";
 
 import { AppShell } from "@/components/layout/AppShell";
 import { PageHeader } from "@/components/soc/PageHeader";
@@ -9,6 +9,7 @@ import { SeverityBadge } from "@/components/soc/SeverityBadge";
 import { Button } from "@/components/ui/button";
 import { clearIncidentReports, readIncidentReports } from "@/lib/jarvis";
 import { threatLabel } from "@/lib/security";
+import { buildIncidentReportsPdf, downloadBlob } from "@/lib/incident-pdf";
 
 export const Route = createFileRoute("/reports")({
   head: () => ({
@@ -50,9 +51,22 @@ function Reports() {
         subtitle="Created only when you manually acknowledge or ignore a real Blue Team alert"
         actions={
           reports.length > 0 ? (
+            <div className="flex flex-wrap gap-2">
+            <Button
+              size="sm"
+              onClick={() =>
+                downloadBlob(
+                  buildIncidentReportsPdf(reports),
+                  `sentinel-incident-reports-${new Date().toISOString().slice(0, 10)}.pdf`,
+                )
+              }
+            >
+              <Download className="size-4" aria-hidden /> Download PDF
+            </Button>
             <Button variant="outline" size="sm" onClick={clearIncidentReports}>
               <Trash2 className="size-4" aria-hidden /> Clear local reports
             </Button>
+            </div>
           ) : undefined
         }
       />
@@ -122,6 +136,18 @@ function Reports() {
                     <dd className="mt-1 font-mono text-xs">{report.resolvedAt}</dd>
                   </div>
                 </dl>
+
+                <div className="mt-5">
+                  <p className="label-eyebrow">Action history</p>
+                  <ol className="mt-2 space-y-1 text-xs">
+                    {report.history.map((h, i) => (
+                      <li key={i} className="flex gap-3 font-mono">
+                        <span className="text-muted-foreground">{h.at}</span>
+                        <span>{h.choice === "acknowledged" ? "Acknowledged" : "Ignored"}</span>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
 
                 {alert.type === "port_scan" && !!alert.detected_ports?.length && (
                   <div className="mt-5">

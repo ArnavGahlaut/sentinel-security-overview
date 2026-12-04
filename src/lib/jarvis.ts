@@ -3,10 +3,34 @@ import { threatLabel } from "@/lib/security";
 
 export type IncidentChoice = "acknowledged" | "ignored";
 
+export interface IncidentAction {
+  choice: IncidentChoice;
+  at: string;
+}
+
 export interface IncidentReport {
   alert: Alert;
   choice: IncidentChoice;
   resolvedAt: string;
+  /** Every manual action taken on this alert, oldest first. */
+  history: IncidentAction[];
+}
+
+export type TriageStatus = "all" | "open" | IncidentChoice;
+
+/** Map alert ID → latest manual choice, for triage filters. */
+export function incidentStatusMap(reports: IncidentReport[]): Map<string, IncidentChoice> {
+  return new Map(reports.map((r) => [r.alert.id, r.choice]));
+}
+
+export function matchesTriageStatus(
+  alertId: string,
+  status: TriageStatus,
+  statuses: ReadonlyMap<string, IncidentChoice>,
+): boolean {
+  if (status === "all") return true;
+  const choice = statuses.get(alertId);
+  return status === "open" ? !choice : choice === status;
 }
 
 const REPORTS_KEY = "sentinel.incidentReports";
@@ -71,7 +95,12 @@ export function readIncidentReports(): IncidentReport[] {
   reportsRaw = raw;
   try {
     const parsed: unknown = JSON.parse(raw ?? "[]");
-    reportsCache = Array.isArray(parsed) ? parsed.filter(isIncidentReport) : [];
+    reportsCache = Array.isArray(parsed)
+      ? parsed.filter(isIncidentReport).map((r) => ({
+          ...r,
+          history: Array.isArray(r.history) ? r.history : [{ choice: r.choice, at: r.resolvedAt }],
+        }))
+      : [];
   } catch {
     reportsCache = [];
   }
@@ -95,8 +124,16 @@ function isIncidentReport(value: unknown): value is IncidentReport {
 
 /** One report per alert ID; a later manual choice replaces the earlier choice. */
 export function recordIncidentReport(alert: Alert, choice: IncidentChoice): IncidentReport {
-  const report: IncidentReport = { alert, choice, resolvedAt: new Date().toISOString() };
-  const next = [report, ...readIncidentReports().filter((item) => item.alert.id !== alert.id)];
+  const at = new Date().toISOString();
+  const existing = readIncidentReports();
+  const previous = existing.find((item) => item.alert.id === alert.id);
+  const report: IncidentReport = {
+    alert,
+    choice,
+    resolvedAt: at,
+    history: [...(previous?.history ?? []), { choice, at }],
+  };
+  const next = [report, ...existing.filter((item) => item.alert.id !== alert.id)];
   window.localStorage.setItem(REPORTS_KEY, JSON.stringify(next));
   window.dispatchEvent(new Event("sentinel:incident-reports"));
   return report;

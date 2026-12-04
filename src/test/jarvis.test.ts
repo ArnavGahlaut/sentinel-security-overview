@@ -5,6 +5,8 @@ import {
   alertRecommendations,
   explainAlert,
   findNewAlerts,
+  incidentStatusMap,
+  matchesTriageStatus,
   readIncidentReports,
   recordIncidentReport,
 } from "@/lib/jarvis";
@@ -60,5 +62,20 @@ describe("JARVIS alert workflow", () => {
     expect(reports[0]?.choice).toBe("ignored");
     expect(reports[0]?.alert.id).toBe("alert-42");
     expect(reports[0]?.alert.recommendations).toEqual(["Close unused ports."]);
+  });
+
+  it("tracks every manual action in the report history", () => {
+    recordIncidentReport(alert, "acknowledged");
+    recordIncidentReport(alert, "ignored");
+    expect(readIncidentReports()[0]?.history.map((h) => h.choice)).toEqual(["acknowledged", "ignored"]);
+  });
+
+  it("triage filter separates untriaged alerts from handled ones", () => {
+    recordIncidentReport(alert, "acknowledged");
+    const map = incidentStatusMap(readIncidentReports());
+    expect(matchesTriageStatus("alert-42", "open", map)).toBe(false);
+    expect(matchesTriageStatus("alert-42", "acknowledged", map)).toBe(true);
+    expect(matchesTriageStatus("alert-99", "open", map)).toBe(true);
+    expect(matchesTriageStatus("alert-99", "all", map)).toBe(true);
   });
 });

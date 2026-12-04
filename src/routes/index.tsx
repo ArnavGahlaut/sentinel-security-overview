@@ -18,6 +18,6 @@ export const Route = createFileRoute("/")({
     ],
   }),
   beforeLoad: () => {
-    throw redirect({ to: "/login" });
+    throw redirect({ to: "/overview" });
   },
 });

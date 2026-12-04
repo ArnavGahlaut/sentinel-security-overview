@@ -2,7 +2,15 @@ import type { Alert } from "@/services/api";
 import { threatLabel } from "@/lib/security";
 import { SeverityBadge } from "./SeverityBadge";
 
-export function AlertRow({ alert, onSelect }: { alert: Alert; onSelect?: ((a: Alert) => void) | undefined }) {
+export function AlertRow({
+  alert,
+  onSelect,
+  status,
+}: {
+  alert: Alert;
+  onSelect?: ((a: Alert) => void) | undefined;
+  status?: "acknowledged" | "ignored" | undefined;
+}) {
   const Wrapper = onSelect ? "button" : "div";
   return (
     <Wrapper
@@ -15,6 +23,11 @@ export function AlertRow({ alert, onSelect }: { alert: Alert; onSelect?: ((a: Al
         <SeverityBadge severity={alert.severity} />
         <span className="font-mono text-sm text-foreground">{alert.source_ip}</span>
         <span className="text-sm text-muted-foreground">{threatLabel(alert.type)}</span>
+        {status && (
+          <span className="rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground">
+            {status === "acknowledged" ? "Acknowledged" : "Ignored"}
+          </span>
+        )}
         <span className="ml-auto font-mono text-xs text-muted-foreground">{alert.timestamp}</span>
       </div>
       <p className="mt-2 text-sm text-muted-foreground">{alert.message}</p>
