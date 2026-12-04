@@ -21,10 +21,17 @@ export const Route = createFileRoute("/blue-team/traffic")({
       { title: "Network Traffic Analysis | Sentinel AI Blue Team" },
       {
         name: "description",
-        content: "Inspect port-scan, SYN-flood and risky-port detections produced by the Sentinel AI rule-based traffic monitor.",
+        content:
+          "Inspect port-scan, SYN-flood and risky-port detections produced by the Sentinel AI rule-based traffic monitor.",
       },
       { property: "og:title", content: "Network Traffic Analysis | Sentinel AI Blue Team" },
-      { property: "og:description", content: "Rule-based intrusion detection over monitored TCP SYN traffic with on-demand attack simulation." },
+      {
+        property: "og:description",
+        content:
+          "Rule-based intrusion detection over monitored TCP SYN traffic with on-demand attack simulation.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Traffic,
@@ -92,10 +99,10 @@ function Traffic() {
       />
 
       <div className="mb-6 rounded-xl border border-primary/25 bg-primary/8 px-4 py-3 text-xs text-muted-foreground">
-        The backend seeds the monitor with simulated traffic on startup and on every simulation run, and does not tag
-        alerts as simulated vs. live. Treat current detections as{" "}
-        <span className="font-mono font-semibold text-primary">SIMULATED EVENTS</span> unless the monitor is switched to
-        live capture mode.
+        The backend seeds the monitor with simulated traffic on startup and on every simulation run,
+        and does not tag alerts as simulated vs. live. Treat current detections as{" "}
+        <span className="font-mono font-semibold text-primary">SIMULATED EVENTS</span> unless the
+        monitor is switched to live capture mode.
       </div>
 
       {isError ? (

@@ -24,10 +24,17 @@ export const Route = createFileRoute("/settings")({
       { title: "Settings | Sentinel AI Platform" },
       {
         name: "description",
-        content: "Configure the Sentinel AI backend API base URL, test the Flask connection and review system information.",
+        content:
+          "Configure the Sentinel AI backend API base URL, test the Flask connection and review system information.",
       },
       { property: "og:title", content: "Settings | Sentinel AI Platform" },
-      { property: "og:description", content: "API configuration, connection testing and system information for the Sentinel AI SOC console." },
+      {
+        property: "og:description",
+        content:
+          "API configuration, connection testing and system information for the Sentinel AI SOC console.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Settings,
@@ -102,7 +109,11 @@ function Settings() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="lg:col-span-2">
-          <Section icon={Plug} title="API Configuration" description="Where the console reaches the Flask backend">
+          <Section
+            icon={Plug}
+            title="API Configuration"
+            description="Where the console reaches the Flask backend"
+          >
             <div className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="api-url">API Base URL</Label>
@@ -114,7 +125,8 @@ function Settings() {
                   className="font-mono"
                 />
                 <p className="text-xs text-muted-foreground">
-                  Default: <span className="font-mono">{DEFAULT_API_BASE_URL}</span> — stored in this browser.
+                  Default: <span className="font-mono">{DEFAULT_API_BASE_URL}</span> — stored in
+                  this browser.
                 </p>
               </div>
 
@@ -166,7 +178,15 @@ function Settings() {
               Optimized for low-light operations rooms. Additional themes are planned.
             </p>
             <div className="mt-3 flex gap-2">
-              {["--background", "--surface", "--primary", "--safe", "--medium", "--high", "--critical"].map((t) => (
+              {[
+                "--background",
+                "--surface",
+                "--primary",
+                "--safe",
+                "--medium",
+                "--high",
+                "--critical",
+              ].map((t) => (
                 <span
                   key={t}
                   className="size-6 rounded-md ring-1 ring-border"
@@ -188,7 +208,10 @@ function Settings() {
               ["Phishing model", "Random Forest · lexical URL features"],
               ["Reported module", module ?? "N/A"],
             ].map(([k, v]) => (
-              <div key={k} className="flex justify-between gap-4 border-b border-border/50 pb-2 last:border-0">
+              <div
+                key={k}
+                className="flex justify-between gap-4 border-b border-border/50 pb-2 last:border-0"
+              >
                 <dt className="text-muted-foreground">{k}</dt>
                 <dd className="text-right">{v}</dd>
               </div>

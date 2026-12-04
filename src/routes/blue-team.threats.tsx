@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Radar, Search, RefreshCw } from "lucide-react";
 
@@ -18,15 +18,24 @@ import type { Alert } from "@/services/api";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/blue-team/threats")({
+  validateSearch: (search: Record<string, unknown>): { alert?: string } =>
+    typeof search["alert"] === "string" ? { alert: search["alert"] } : {},
   head: () => ({
     meta: [
       { title: "Threat Monitor | Sentinel AI Blue Team" },
       {
         name: "description",
-        content: "Investigate live intrusion detections — port scans, SYN floods and risky port access — with severity filters and search.",
+        content:
+          "Investigate live intrusion detections — port scans, SYN floods and risky port access — with severity filters and search.",
       },
       { property: "og:title", content: "Threat Monitor | Sentinel AI Blue Team" },
-      { property: "og:description", content: "Live intrusion detections with severity filtering, search and detailed threat analysis." },
+      {
+        property: "og:description",
+        content:
+          "Live intrusion detections with severity filtering, search and detailed threat analysis.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Threats,
@@ -38,9 +47,17 @@ function Threats() {
   const { data, isLoading, isError, error, refetch } = useQuery(intrusionQuery());
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("All");
   const [search, setSearch] = useState("");
-  const [selected, setSelected] = useState<Alert | null>(null);
+  const routeSearch = Route.useSearch();
+  const navigate = useNavigate();
 
   const alerts = useMemo(() => [...(data?.alerts ?? [])].reverse(), [data]);
+  const selected = alerts.find((alert) => alert.id === routeSearch.alert) ?? null;
+  const selectAlert = (alert: Alert) => {
+    void navigate({ to: "/blue-team/threats", search: { alert: alert.id } });
+  };
+  const closeAlert = () => {
+    void navigate({ to: "/blue-team/threats", search: {} });
+  };
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -81,7 +98,9 @@ function Threats() {
                   aria-pressed={filter === f}
                   className={cn(
                     "rounded-md px-3 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring",
-                    filter === f ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground",
+                    filter === f
+                      ? "bg-primary/15 text-primary"
+                      : "text-muted-foreground hover:text-foreground",
                   )}
                 >
                   {f}
@@ -89,7 +108,10 @@ function Threats() {
               ))}
             </div>
             <div className="relative min-w-[220px] flex-1">
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                aria-hidden
+              />
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -111,12 +133,16 @@ function Threats() {
               <EmptyState
                 icon={Radar}
                 title={alerts.length === 0 ? "No alerts reported" : "No alerts match your filters"}
-                description={alerts.length === 0 ? "The intrusion monitor is clean for the current window." : undefined}
+                description={
+                  alerts.length === 0
+                    ? "The intrusion monitor is clean for the current window."
+                    : undefined
+                }
               />
             ) : (
               <div className="space-y-3">
                 {visible.map((a) => (
-                  <AlertRow key={a.id} alert={a} onSelect={setSelected} />
+                  <AlertRow key={a.id} alert={a} onSelect={selectAlert} />
                 ))}
               </div>
             )}
@@ -124,7 +150,7 @@ function Threats() {
         </div>
       )}
 
-      <AlertDetailDialog alert={selected} onOpenChange={(o) => !o && setSelected(null)} />
+      <AlertDetailDialog alert={selected} onOpenChange={(open) => !open && closeAlert()} />
     </AppShell>
   );
 }

@@ -1,22 +1,19 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { LogOut, ShieldOff } from "lucide-react";
+import { useSyncExternalStore } from "react";
+import { LogOut, ShieldOff, Volume2, VolumeX } from "lucide-react";
 import { AppSidebar } from "./AppSidebar";
 import { ConnectionBadge } from "@/components/soc/ConnectionBadge";
 import { Button } from "@/components/ui/button";
 import { ROLE_LABELS, homeFor, setRole, useRole, type Role } from "@/lib/role";
+import { getAlertVoiceEnabled, setAlertVoiceEnabled, subscribeAlertVoice } from "@/lib/jarvis";
 
 /** `allow` lists the profiles that may open the page; Blue Team pages default to Cyber / Admin only. */
-export function AppShell({
-  children,
-  allow = ["cyber"],
-}: {
-  children: ReactNode;
-  allow?: Role[];
-}) {
+export function AppShell({ children, allow = ["cyber"] }: { children: ReactNode; allow?: Role[] }) {
   const [collapsed, setCollapsed] = useState(false);
   const role = useRole();
   const navigate = useNavigate();
+  const alertVoice = useSyncExternalStore(subscribeAlertVoice, getAlertVoiceEnabled, () => true);
 
   useEffect(() => {
     if (role === null) void navigate({ to: "/login" });
@@ -36,7 +33,10 @@ export function AppShell({
 
   if (!role) {
     return (
-      <div className="grid min-h-screen place-items-center text-sm text-muted-foreground" role="status">
+      <div
+        className="grid min-h-screen place-items-center text-sm text-muted-foreground"
+        role="status"
+      >
         Loading profile…
       </div>
     );
@@ -56,6 +56,26 @@ export function AppShell({
           </p>
           <div className="flex items-center gap-3">
             {role === "cyber" && <ConnectionBadge />}
+            {role === "cyber" && (
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-pressed={alertVoice}
+                aria-label={
+                  alertVoice
+                    ? "Mute JARVIS alert announcements"
+                    : "Enable JARVIS alert announcements"
+                }
+                title={alertVoice ? "JARVIS alert voice on" : "JARVIS alert voice muted"}
+                onClick={() => setAlertVoiceEnabled(!alertVoice)}
+              >
+                {alertVoice ? (
+                  <Volume2 className="size-4" aria-hidden />
+                ) : (
+                  <VolumeX className="size-4" aria-hidden />
+                )}
+              </Button>
+            )}
             <span className="rounded-full border border-border px-3 py-1 text-xs font-medium">
               {ROLE_LABELS[role]}
             </span>

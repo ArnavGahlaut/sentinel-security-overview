@@ -19,17 +19,25 @@ export const Route = createFileRoute("/blue-team/phishing")({
       { title: "AI Phishing Detection | Sentinel AI Blue Team" },
       {
         name: "description",
-        content: "Classify URLs with the trained lexical machine-learning phishing model and read the live risk score returned by the backend.",
+        content:
+          "Classify URLs with the trained lexical machine-learning phishing model and read the live risk score returned by the backend.",
       },
       { property: "og:title", content: "AI Phishing Detection | Sentinel AI Blue Team" },
-      { property: "og:description", content: "ML-powered URL classification with a visual risk meter, powered by the Sentinel AI phishing model." },
+      {
+        property: "og:description",
+        content:
+          "ML-powered URL classification with a visual risk meter, powered by the Sentinel AI phishing model.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Phishing,
 });
 
 function riskBand(score: number) {
-  if (score >= 0.75) return { label: "CRITICAL RISK", color: "var(--critical)", cls: "text-critical" };
+  if (score >= 0.75)
+    return { label: "CRITICAL RISK", color: "var(--critical)", cls: "text-critical" };
   if (score >= 0.5) return { label: "HIGH RISK", color: "var(--high)", cls: "text-high" };
   if (score >= 0.25) return { label: "MEDIUM RISK", color: "var(--medium)", cls: "text-medium" };
   return { label: "LOW RISK", color: "var(--safe)", cls: "text-safe" };
@@ -40,7 +48,9 @@ function RiskMeter({ score }: { score: number }) {
   return (
     <div className="w-full">
       <div className="mb-2 flex items-baseline justify-between">
-        <span className={cn("font-mono text-sm font-semibold tracking-widest", band.cls)}>{band.label}</span>
+        <span className={cn("font-mono text-sm font-semibold tracking-widest", band.cls)}>
+          {band.label}
+        </span>
         <span className="font-mono text-sm text-muted-foreground">
           Risk Score: <span className="text-foreground">{score.toFixed(3)}</span>
         </span>
@@ -95,7 +105,10 @@ function Phishing() {
           <section className="panel p-6">
             <form onSubmit={submit} className="flex flex-col gap-3 sm:flex-row">
               <div className="relative flex-1">
-                <Link2 className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+                <Link2
+                  className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                  aria-hidden
+                />
                 <Input
                   value={url}
                   onChange={(e) => setUrl(e.target.value)}
@@ -126,19 +139,29 @@ function Phishing() {
                           : "border-safe/40 bg-safe/10 text-safe",
                       )}
                     >
-                      {result.is_phishing ? <ShieldAlert className="size-4" /> : <ShieldCheck className="size-4" />}
+                      {result.is_phishing ? (
+                        <ShieldAlert className="size-4" />
+                      ) : (
+                        <ShieldCheck className="size-4" />
+                      )}
                       {result.is_phishing ? "PHISHING" : "LEGITIMATE"}
                     </span>
-                    <span className="break-all font-mono text-xs text-muted-foreground">{result.url}</span>
+                    <span className="break-all font-mono text-xs text-muted-foreground">
+                      {result.url}
+                    </span>
                   </div>
                   <RiskMeter score={result.risk_score} />
                   <p className="text-xs text-muted-foreground">
-                    Classification and risk score are returned directly by the model endpoint. The backend does not
-                    expose confidence intervals or feature explanations.
+                    Classification and risk score are returned directly by the model endpoint. The
+                    backend does not expose confidence intervals or feature explanations.
                   </p>
                 </div>
               ) : (
-                <EmptyState icon={Fish} title="No URL analyzed yet" description="Submit a URL to run it through the trained phishing model." />
+                <EmptyState
+                  icon={Fish}
+                  title="No URL analyzed yet"
+                  description="Submit a URL to run it through the trained phishing model."
+                />
               )}
             </div>
           </section>
@@ -159,10 +182,17 @@ function Phishing() {
                   className="animate-in-soft rounded-lg border border-border/60 bg-surface-2/40 p-3"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className={cn("font-mono text-[0.65rem] font-semibold uppercase", riskBand(h.risk_score).cls)}>
+                    <span
+                      className={cn(
+                        "font-mono text-[0.65rem] font-semibold uppercase",
+                        riskBand(h.risk_score).cls,
+                      )}
+                    >
                       {h.is_phishing ? "phishing" : "legitimate"}
                     </span>
-                    <span className="font-mono text-xs text-muted-foreground">{h.risk_score.toFixed(3)}</span>
+                    <span className="font-mono text-xs text-muted-foreground">
+                      {h.risk_score.toFixed(3)}
+                    </span>
                   </div>
                   <p className="mt-1 truncate font-mono text-xs text-muted-foreground">{h.url}</p>
                 </li>

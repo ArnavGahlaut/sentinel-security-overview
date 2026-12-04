@@ -9,7 +9,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { ArrowRight, CheckCircle2, XCircle } from "lucide-react";
 import type { Alert } from "@/services/api";
-import { MITIGATIONS, threatLabel, whyItMatters } from "@/lib/security";
+import { threatLabel, whyItMatters } from "@/lib/security";
+import { recordIncidentReport } from "@/lib/jarvis";
 import { SeverityBadge } from "./SeverityBadge";
 import { cn } from "@/lib/utils";
 
@@ -99,12 +100,14 @@ export function AlertDetailDialog({
   const [action, setAction] = useState<"acknowledged" | "ignored" | null>(null);
 
   const handleAction = (type: "acknowledged" | "ignored") => {
+    if (!alert) return;
     setAction(type);
-    // UI-only action - no backend call
+    recordIncidentReport(alert, type);
+    // The choice is stored locally for Reports; no backend or firewall action is performed.
     setTimeout(() => {
       onOpenChange(false);
       setAction(null);
-    }, 1500);
+    }, 1000);
   };
 
   return (
@@ -123,14 +126,29 @@ export function AlertDetailDialog({
             <div className="space-y-5">
               {/* Basic Info */}
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Alert ID" value={<span className="font-mono text-xs">{alert.id}</span>} />
-                <Field label="Timestamp" value={<span className="font-mono text-xs">{alert.timestamp}</span>} />
-                <Field label="Source IP" value={<span className="font-mono">{alert.source_ip}</span>} />
+                <Field
+                  label="Alert ID"
+                  value={<span className="font-mono text-xs">{alert.id}</span>}
+                />
+                <Field
+                  label="Timestamp"
+                  value={<span className="font-mono text-xs">{alert.timestamp}</span>}
+                />
+                <Field
+                  label="Source IP"
+                  value={<span className="font-mono">{alert.source_ip}</span>}
+                />
                 {alert.destination_ip && (
-                  <Field label="Destination IP" value={<span className="font-mono">{alert.destination_ip}</span>} />
+                  <Field
+                    label="Destination IP"
+                    value={<span className="font-mono">{alert.destination_ip}</span>}
+                  />
                 )}
                 {alert.destination_port && (
-                  <Field label="Destination Port" value={<span className="font-mono">{alert.destination_port}</span>} />
+                  <Field
+                    label="Destination Port"
+                    value={<span className="font-mono">{alert.destination_port}</span>}
+                  />
                 )}
               </div>
 
@@ -151,20 +169,24 @@ export function AlertDetailDialog({
               {/* Recommendations */}
               <div>
                 <p className="label-eyebrow mb-2">Recommended Actions</p>
-                <ul className="space-y-1.5 text-sm">
-                  {(alert.recommendations || [MITIGATIONS[alert.type]]).map((rec, i) => (
-                    <li key={i} className="flex gap-2">
-                      <span className="text-primary">•</span>
-                      <span>{rec}</span>
-                    </li>
-                  ))}
-                </ul>
+                {alert.recommendations?.length ? (
+                  <ul className="space-y-1.5 text-sm">
+                    {alert.recommendations.map((rec, i) => (
+                      <li key={i} className="flex gap-2">
+                        <span className="text-primary">•</span>
+                        <span>{rec}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-sm text-muted-foreground">None returned by the backend.</p>
+                )}
               </div>
 
               {/* Action Buttons */}
               <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3">
-                <p className="mb-3 text-xs text-amber-600 dark:text-amber-400">
-                  ⚠️ Simulation only — no firewall changes made
+                <p className="mb-3 text-xs text-medium">
+                  Manual review only — saves an incident report; no firewall changes made
                 </p>
                 <div className="flex gap-3">
                   <Button
@@ -174,7 +196,8 @@ export function AlertDetailDialog({
                     disabled={!!action}
                     className={cn(
                       "flex-1",
-                      action === "acknowledged" && "border-green-500/50 bg-green-500/10 text-green-600"
+                      action === "acknowledged" &&
+                        "border-green-500/50 bg-green-500/10 text-green-600",
                     )}
                   >
                     {action === "acknowledged" ? (
@@ -194,7 +217,7 @@ export function AlertDetailDialog({
                     disabled={!!action}
                     className={cn(
                       "flex-1",
-                      action === "ignored" && "border-gray-500/50 bg-gray-500/10 text-gray-600"
+                      action === "ignored" && "border-gray-500/50 bg-gray-500/10 text-gray-600",
                     )}
                   >
                     {action === "ignored" ? (

@@ -36,8 +36,11 @@ export const Route = createFileRoute("/overview")({
       { property: "og:title", content: "Cyber Defense Overview | Sentinel AI SOC" },
       {
         property: "og:description",
-        content: "Real-time monitoring and AI-powered threat detection for the Sentinel AI Blue Team module.",
+        content:
+          "Real-time monitoring and AI-powered threat detection for the Sentinel AI Blue Team module.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Overview,
@@ -94,7 +97,7 @@ function Overview() {
             />
             <MetricCard
               label="Critical Threats"
-              value={data ? (counts['critical'] ?? 0) : null}
+              value={data ? (counts["critical"] ?? 0) : null}
               icon={Siren}
               tone="critical"
               hint="In the latest returned alerts"
@@ -103,7 +106,7 @@ function Overview() {
             />
             <MetricCard
               label="High Risk Events"
-              value={data ? (counts['high'] ?? 0) : null}
+              value={data ? (counts["high"] ?? 0) : null}
               icon={Flame}
               tone="high"
               hint="In the latest returned alerts"
@@ -148,7 +151,11 @@ function Overview() {
                     ))}
                   </div>
                 ) : (
-                  <EmptyState icon={ShieldAlert} title="No active alerts" description="The intrusion monitor has not raised any alerts." />
+                  <EmptyState
+                    icon={ShieldAlert}
+                    title="No active alerts"
+                    description="The intrusion monitor has not raised any alerts."
+                  />
                 )}
               </section>
             </div>
