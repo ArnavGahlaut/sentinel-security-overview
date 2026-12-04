@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Sentinel AI project rules
+- Flask Blue Team backend lives outside this repo (default http://127.0.0.1:5001); the app only calls its existing endpoints (src/services/api.ts). Never invent endpoints.
+- Profiles (teacher/student/cyber) are a demo picker in localStorage (src/lib/role.ts); AppShell gates pages, Blue Team pages default to cyber-only via `allow`.
+- Never show mock data for an unconnected module (Attendance, Red Team executor): show an honest "not connected" state.
+- Red Team is read-only catalog + Explain; Execute stays disabled until the user confirms scope and a lab executor API exists. Lab targets must be private IPv4 only.
