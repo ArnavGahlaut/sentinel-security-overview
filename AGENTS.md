@@ -36,5 +36,6 @@ use the editor.
 - Red Team is read-only catalog + Explain; Execute stays disabled until the user confirms scope and a lab executor API exists. Lab targets must be private IPv4 only.
 
 ## OpenJarvis + voice
+- Local Red Team execution uses the pinned upstream Python attacker through `local-red-team/run_lab.py`, served as a download; keep web execution disabled without an existing executor API so browser requests never pretend to run packet attacks.
 - `openjarvis-skills/` holds standalone agentskills.io skills (Python stdlib) for the user's laptop; they only call existing Flask endpoints and never fabricate results when the backend is down.
 - Voice uses browser Web Speech API only (src/lib/voice.ts); no server/key. Don't change the dev-server port here (sandbox-managed).

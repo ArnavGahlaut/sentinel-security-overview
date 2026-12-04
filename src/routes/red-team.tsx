@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { LocalRedTeamRunner } from "@/components/soc/LocalRedTeamRunner";
+import { CONFIRMED_LAB_TARGET } from "@/lib/red-team-lab";
 import {
   expectedBlueTeamSignal,
   fetchCatalog,
@@ -20,13 +22,17 @@ import {
 export const Route = createFileRoute("/red-team")({
   head: () => ({
     meta: [
-      { title: "Red Team Catalog | Sentinel AI" },
+      { title: "Red Team Lab & Catalog | Sentinel AI" },
       {
         name: "description",
-        content: "Read-only Atomic Red Team technique catalog with an Explain mode and a gated lab target.",
+        content:
+          "Local authorized laptop runner and read-only Atomic Red Team technique catalog. Web execution is not connected.",
       },
-      { property: "og:title", content: "Red Team Catalog | Sentinel AI" },
-      { property: "og:description", content: "Browse MITRE ATT&CK techniques from the public Atomic Red Team index." },
+      { property: "og:title", content: "Red Team Lab & Catalog | Sentinel AI" },
+      {
+        property: "og:description",
+        content: "Download a scoped local laptop runner and browse MITRE ATT&CK techniques.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -65,7 +71,8 @@ function Explain({ technique }: { technique: Technique }) {
       <div>
         <h3 className="mb-1 font-medium">Blue Team signal it should trigger</h3>
         <p className="text-muted-foreground">
-          {signal ?? "No current Blue Team rule covers this technique (rules today: port_scan, syn_flood, risky_port)."}
+          {signal ??
+            "No current Blue Team rule covers this technique (rules today: port_scan, syn_flood, risky_port)."}
         </p>
       </div>
       <div>
@@ -82,12 +89,12 @@ function Explain({ technique }: { technique: Technique }) {
   );
 }
 
-function LabTarget({ technique }: { technique: Technique | null }) {
+function LabTarget() {
   const [saved, setSaved] = useState("");
   const [draft, setDraft] = useState("");
   useEffect(() => {
     try {
-      const v = window.localStorage.getItem(LAB_KEY) ?? "";
+      const v = window.localStorage.getItem(LAB_KEY) ?? CONFIRMED_LAB_TARGET;
       setSaved(v);
       setDraft(v);
     } catch {
@@ -108,14 +115,19 @@ function LabTarget({ technique }: { technique: Technique | null }) {
   }
 
   return (
-    <section className="panel space-y-3 p-4 text-sm">
+    <section className="panel min-w-0 space-y-3 p-4 text-sm">
       <div className="flex items-center gap-2 font-medium">
-        <FlaskConical className="size-4" aria-hidden /> Lab target
+        <FlaskConical className="size-4" aria-hidden /> Authorized laptop target
       </div>
       <div className="flex flex-wrap items-end gap-2">
         <div className="min-w-48 flex-1 space-y-1.5">
-          <Label htmlFor="lab-ip">Isolated lab VM address (private IPv4)</Label>
-          <Input id="lab-ip" placeholder="e.g. 192.168.56.101" value={draft} onChange={(e) => setDraft(e.target.value)} />
+          <Label htmlFor="lab-ip">Owned lab laptop address (private IPv4)</Label>
+          <Input
+            id="lab-ip"
+            placeholder="e.g. 192.168.56.101"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+          />
         </div>
         <Button onClick={save} disabled={!valid}>
           Save
@@ -128,23 +140,27 @@ function LabTarget({ technique }: { technique: Technique | null }) {
       </div>
       {draft && !valid && (
         <p className="text-xs text-destructive">
-          Only private lab addresses (10.x, 172.16–31.x, 192.168.x) are accepted — never localhost or public IPs.
+          Only private lab addresses (10.x, 172.16–31.x, 192.168.x) are accepted — never localhost
+          or public IPs.
         </p>
       )}
       {!saved ? (
-        <p className="text-xs text-muted-foreground">Lab not configured — Execute is unavailable. Explain mode only.</p>
+        <p className="text-xs text-muted-foreground">
+          Lab not configured — Execute is unavailable. Explain mode only.
+        </p>
       ) : (
         <div className="space-y-2">
           <p className="text-xs text-muted-foreground">Lab target: {saved}</p>
-          <Button disabled={!technique} variant="destructive" title="No Red Team executor is connected yet">
+          <Button disabled variant="destructive" title="No Red Team executor is connected yet">
             <Lock className="size-4" aria-hidden /> Execute in lab (one technique)
           </Button>
           <p className="text-xs text-muted-foreground">
-            Disabled: no Red Team executor API is connected yet. Execution will be wired in only after the
-            scope is confirmed, and will run one technique at a time against this address only.
+            Web execution is not connected: the existing Flask API has no Red Team executor
+            endpoint. The local laptop runner below is separate from Atomic technique execution.
           </p>
         </div>
       )}
+      <LocalRedTeamRunner target={saved} />
     </section>
   );
 }
@@ -155,7 +171,11 @@ function RedTeam() {
   const [limit, setLimit] = useState(PAGE);
   const [selected, setSelected] = useState<Technique | null>(null);
 
-  const catalog = useQuery({ queryKey: ["atomic-catalog"], queryFn: fetchCatalog, staleTime: Infinity });
+  const catalog = useQuery({
+    queryKey: ["atomic-catalog"],
+    queryFn: fetchCatalog,
+    staleTime: Infinity,
+  });
 
   const tactics = useMemo(
     () => [...new Set((catalog.data ?? []).flatMap((t) => t.tactics))].sort(),
@@ -174,13 +194,16 @@ function RedTeam() {
     <AppShell>
       <PageHeader
         title="Red Team"
-        subtitle="Read-only technique catalog from the public Atomic Red Team index. Explain mode only — nothing is executed."
+        subtitle="Authorized laptop lab · Local GitHub runner · Atomic technique reference"
       />
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-        <section className="panel flex flex-col p-4">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+        <section className="panel flex min-w-0 flex-col p-4">
           <div className="mb-3 flex flex-wrap gap-2">
             <div className="relative min-w-40 flex-1">
-              <Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" aria-hidden />
+              <Search
+                className="absolute left-3 top-2.5 size-4 text-muted-foreground"
+                aria-hidden
+              />
               <Input
                 aria-label="Search techniques"
                 className="pl-9"
@@ -213,7 +236,9 @@ function RedTeam() {
             <Skeleton className="h-80 w-full" />
           ) : catalog.isError ? (
             <div className="space-y-3 py-8 text-center text-sm">
-              <p className="text-muted-foreground">Could not load the Atomic Red Team index from GitHub.</p>
+              <p className="text-muted-foreground">
+                Could not load the Atomic Red Team index from GitHub.
+              </p>
               <Button variant="outline" size="sm" onClick={() => void catalog.refetch()}>
                 Retry
               </Button>
@@ -240,7 +265,12 @@ function RedTeam() {
                 ))}
               </ul>
               {filtered.length > limit && (
-                <Button variant="outline" size="sm" className="mt-3" onClick={() => setLimit((l) => l + PAGE)}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="mt-3"
+                  onClick={() => setLimit((l) => l + PAGE)}
+                >
                   Show more
                 </Button>
               )}
@@ -248,7 +278,7 @@ function RedTeam() {
           )}
         </section>
 
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <section className="panel p-4">
             {selected ? (
               <Explain technique={selected} />
@@ -261,7 +291,7 @@ function RedTeam() {
               </div>
             )}
           </section>
-          <LabTarget technique={selected} />
+          <LabTarget />
         </div>
       </div>
     </AppShell>
