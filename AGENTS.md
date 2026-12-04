@@ -34,3 +34,7 @@ use the editor.
 - Profiles (teacher/student/cyber) are a demo picker in localStorage (src/lib/role.ts); AppShell gates pages, Blue Team pages default to cyber-only via `allow`.
 - Never show mock data for an unconnected module (Attendance, Red Team executor): show an honest "not connected" state.
 - Red Team is read-only catalog + Explain; Execute stays disabled until the user confirms scope and a lab executor API exists. Lab targets must be private IPv4 only.
+
+## OpenJarvis + voice
+- `openjarvis-skills/` holds standalone agentskills.io skills (Python stdlib) for the user's laptop; they only call existing Flask endpoints and never fabricate results when the backend is down.
+- Voice uses browser Web Speech API only (src/lib/voice.ts); no server/key. Don't change the dev-server port here (sandbox-managed).

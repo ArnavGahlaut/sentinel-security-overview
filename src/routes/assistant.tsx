@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Bot, FileText, Send, Settings2 } from "lucide-react";
+import { Bot, FileText, Mic, MicOff, Send, Settings2, Volume2, VolumeX } from "lucide-react";
 import { toast } from "sonner";
 
 import { AppShell } from "@/components/layout/AppShell";
@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/soc/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useVoice } from "@/lib/voice";
 import {
   DEFAULT_OLLAMA_MODEL,
   DEFAULT_OLLAMA_URL,
@@ -78,6 +79,17 @@ function Assistant() {
   const [url, setUrl] = useState(DEFAULT_OLLAMA_URL);
   const [model, setModel] = useState(DEFAULT_OLLAMA_MODEL);
   const endRef = useRef<HTMLDivElement>(null);
+  const voice = useVoice((text, final) => {
+    setInput(text);
+    if (final) {
+      const q = text.trim();
+      if (q) {
+        setInput("");
+        void askRef.current(q);
+      }
+    }
+  });
+  const askRef = useRef<(q: string, d?: string) => Promise<void>>(async () => {});
 
   useEffect(() => {
     const cfg = getOllamaConfig();
@@ -114,12 +126,15 @@ function Assistant() {
         ...history,
         { role: "user", content: question },
       ];
-      await chatWithOllama(prompt, (text) =>
+      let finalText = "";
+      await chatWithOllama(prompt, (text) => {
+        finalText = text;
         setMessages((m) => [
           ...m.slice(0, -1),
           { role: "assistant", content: `${header}\n\n${text}` },
-        ]),
-      );
+        ]);
+      });
+      if (voice.speakReplies && finalText) voice.speak(finalText);
     } catch (e) {
       const msg = e instanceof OllamaError || e instanceof Error ? e.message : "Something went wrong";
       setMessages((m) => [...m.slice(0, -1), { role: "assistant", content: `⚠ ${msg}` }]);
@@ -127,6 +142,8 @@ function Assistant() {
       setBusy(false);
     }
   }
+
+  askRef.current = ask;
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -209,6 +226,29 @@ function Assistant() {
             onChange={(e) => setInput(e.target.value)}
             disabled={busy}
           />
+          {voice.canListen && (
+            <Button
+              type="button"
+              variant={voice.listening ? "default" : "outline"}
+              disabled={busy}
+              aria-pressed={voice.listening}
+              aria-label={voice.listening ? "Stop listening" : "Speak your question"}
+              onClick={() => (voice.listening ? voice.stopListening() : voice.startListening())}
+            >
+              {voice.listening ? <MicOff className="size-4" aria-hidden /> : <Mic className="size-4" aria-hidden />}
+            </Button>
+          )}
+          {voice.canSpeak && (
+            <Button
+              type="button"
+              variant={voice.speakReplies ? "default" : "outline"}
+              aria-pressed={voice.speakReplies}
+              aria-label={voice.speakReplies ? "Turn off spoken replies" : "Read replies aloud"}
+              onClick={() => voice.setSpeakReplies(!voice.speakReplies)}
+            >
+              {voice.speakReplies ? <Volume2 className="size-4" aria-hidden /> : <VolumeX className="size-4" aria-hidden />}
+            </Button>
+          )}
           <Button
             type="button"
             variant="outline"
@@ -226,6 +266,11 @@ function Assistant() {
             <Send className="size-4" aria-hidden /> Send
           </Button>
         </form>
+        {(voice.error || voice.listening) && (
+          <p className="border-t border-border/60 px-4 py-2 text-xs text-muted-foreground" role="status">
+            {voice.error ?? "Listening… speak now."}
+          </p>
+        )}
       </section>
     </AppShell>
   );
