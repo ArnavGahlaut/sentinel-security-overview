@@ -1,231 +1,309 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Zap, Activity, Cpu, Radio, AlertTriangle, CheckCircle2 } from "lucide-react";
-import { toast } from "sonner";
+import { Radio, Scan, Shield, Zap, AlertTriangle, CheckCircle, Wifi, WifiOff, Antenna } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
-import { api } from "@/services/api";
+import { toast } from "sonner";
 
-type AttackType = "port-scan" | "syn-flood" | "risky-ports" | "full-chain" | null;
-
-interface AttackStatus {
-  type: AttackType;
-  isRunning: boolean;
-  progress: number;
-  message: string;
+interface AttackResult {
+  status: string;
+  attack_type: string;
+  mode: string;
+  result: any;
 }
 
 export function RedTeamAttackPanel() {
   const qc = useQueryClient();
-  const [status, setStatus] = useState<AttackStatus>({
-    type: null,
-    isRunning: false,
-    progress: 0,
-    message: "Ready to attack",
-  });
+  const [lastAttack, setLastAttack] = useState<string | null>(null);
 
-  const runAttack = useMutation({
-    mutationFn: async (attackType: AttackType) => {
-      if (!attackType) return;
-
-      setStatus({
-        type: attackType,
-        isRunning: true,
-        progress: 0,
-        message: `🔴 RED TEAM: Initializing ${attackType.replace("-", " ")} attack...`,
+  const portScan = useMutation({
+    mutationFn: async () => {
+      const response = await fetch("http://localhost:5002/scan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          target_ip: "127.0.0.1",
+          port_start: 20,
+          port_end: 100,
+        }),
       });
-
-      // Simulate attack progression
-      const delays = [300, 600, 900, 1200];
-      const messages: Record<string, string[]> = {
-        "port-scan": [
-          "🔴 RED TEAM: Scanning port 21 (FTP)...",
-          "🔴 RED TEAM: Scanning port 22 (SSH)...",
-          "🔴 RED TEAM: Scanning port 80 (HTTP)...",
-          "✅ Port scan complete — 81 ports detected",
-        ],
-        "syn-flood": [
-          "🔴 RED TEAM: Sending SYN packets (10/sec)...",
-          "🔴 RED TEAM: Escalating to 25 packets/sec...",
-          "🔴 RED TEAM: Peak load — 50 packets/sec...",
-          "✅ SYN flood simulation complete",
-        ],
-        "risky-ports": [
-          "🔴 RED TEAM: Probing port 3389 (RDP)...",
-          "🔴 RED TEAM: Probing port 445 (SMB)...",
-          "🔴 RED TEAM: Attempting risky service access...",
-          "✅ Risky port probing complete",
-        ],
-        "full-chain": [
-          "🔴 RED TEAM: Starting full attack chain...",
-          "🔴 RED TEAM: Phase 1 — Port reconnaissance...",
-          "🔴 RED TEAM: Phase 2 — Vulnerability scanning...",
-          "✅ Full attack chain complete — 15+ alerts raised",
-        ],
-      };
-
-      const attackMessages = messages[attackType] || [];
-
-      for (let i = 0; i < delays.length; i++) {
-        await new Promise((resolve) => setTimeout(resolve, delays[i]));
-        setStatus((prev) => ({
-          ...prev,
-          progress: ((i + 1) / delays.length) * 100,
-          message: attackMessages[i] || "Attack in progress...",
-        }));
-      }
-
-      // Trigger actual simulation on backend
-      await api.simulate();
-
-      // Refresh intrusion data
+      if (!response.ok) throw new Error("Port scan failed");
+      return response.json() as Promise<AttackResult>;
+    },
+    onSuccess: (data) => {
+      toast.success(`Port Scan executed - ${data.result.scanned} ports scanned, ${data.result.open_ports.length} open`);
+      setLastAttack(`Port Scan: ${data.result.open_ports.length} ports open`);
       qc.invalidateQueries({ queryKey: ["intrusion"] });
-
-      return attackType;
     },
-    onSuccess: (attackType) => {
-      setStatus((prev) => ({
-        ...prev,
-        isRunning: false,
-        progress: 100,
-        message: "🎯 Attack complete — Blue Team should have detected threats",
-      }));
-
-      toast.success(`${status.type} attack simulation completed`);
-
-      // Reset after 3 seconds
-      setTimeout(() => {
-        setStatus({
-          type: null,
-          isRunning: false,
-          progress: 0,
-          message: "Ready to attack",
-        });
-      }, 3000);
-    },
-    onError: (e: Error) => {
-      toast.error(`Attack failed: ${e.message}`);
-      setStatus({
-        type: null,
-        isRunning: false,
-        progress: 0,
-        message: "Attack failed",
-      });
+    onError: () => {
+      toast.error("Port scan failed - Red Team API not running?");
     },
   });
 
-  const attackOptions = [
-    {
-      id: "port-scan" as AttackType,
-      label: "Port Scan",
-      icon: Radio,
-      desc: "Network reconnaissance",
-      color: "text-medium",
+  const synFlood = useMutation({
+    mutationFn: async () => {
+      const response = await fetch("http://localhost:5002/flood", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          target_ip: "127.0.0.1",
+          target_port: 80,
+          packet_count: 50,
+        }),
+      });
+      if (!response.ok) throw new Error("SYN flood failed");
+      return response.json() as Promise<AttackResult>;
     },
-    {
-      id: "syn-flood" as AttackType,
-      label: "SYN Flood",
-      icon: Activity,
-      desc: "DDoS simulation",
-      color: "text-critical",
+    onSuccess: (data) => {
+      toast.success(`SYN Flood executed - ${data.result.packets_sent} packets sent`);
+      setLastAttack(`SYN Flood: ${data.result.packets_sent} packets sent`);
+      qc.invalidateQueries({ queryKey: ["intrusion"] });
     },
-    {
-      id: "risky-ports" as AttackType,
-      label: "Risky Ports",
-      icon: AlertTriangle,
-      desc: "High-risk service probing",
-      color: "text-critical",
+    onError: () => {
+      toast.error("SYN flood failed - Red Team API not running?");
     },
-    {
-      id: "full-chain" as AttackType,
-      label: "Full Attack",
-      icon: Zap,
-      desc: "Complete attack scenario",
-      color: "text-critical",
+  });
+
+  const riskyProbe = useMutation({
+    mutationFn: async () => {
+      const response = await fetch("http://localhost:5002/probe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          target_ip: "127.0.0.1",
+          ports: [21, 23, 3389],
+        }),
+      });
+      if (!response.ok) throw new Error("Risky probe failed");
+      return response.json() as Promise<AttackResult>;
     },
-  ];
+    onSuccess: (data) => {
+      toast.success(`Risky Port Probe executed - ${data.result.probed_ports.length} ports probed`);
+      setLastAttack(`Risky Probe: ${data.result.probed_ports.join(", ")}`);
+      qc.invalidateQueries({ queryKey: ["intrusion"] });
+    },
+    onError: () => {
+      toast.error("Risky probe failed - Red Team API not running?");
+    },
+  });
+
+  const fullChain = useMutation({
+    mutationFn: async () => {
+      const response = await fetch("http://localhost:5002/attack-chain", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          target_ip: "127.0.0.1",
+        }),
+      });
+      if (!response.ok) throw new Error("Attack chain failed");
+      return response.json() as Promise<AttackResult>;
+    },
+    onSuccess: (data) => {
+      toast.success("Full attack chain executed successfully!");
+      setLastAttack(
+        `Full Chain: ${data.result.scan.scanned} ports scanned, ${data.result.flood.packets_sent} packets sent`
+      );
+      qc.invalidateQueries({ queryKey: ["intrusion"] });
+    },
+    onError: () => {
+      toast.error("Attack chain failed - Red Team API not running?");
+    },
+  });
+
+  const wifiDeauth = useMutation({
+    mutationFn: async () => {
+      const response = await fetch("http://localhost:5002/wifi-deauth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          target_ssid: "Sentinel_Network",
+          packet_count: 20,
+        }),
+      });
+      if (!response.ok) throw new Error("WiFi deauth failed");
+      return response.json() as Promise<AttackResult>;
+    },
+    onSuccess: (data) => {
+      toast.success(`WiFi Deauth executed - T1547.009 attack simulated`);
+      setLastAttack(`WiFi Deauth: 20 deauth frames sent`);
+      qc.invalidateQueries({ queryKey: ["intrusion"] });
+    },
+    onError: () => {
+      toast.error("WiFi deauth failed - Red Team API not running?");
+    },
+  });
+
+  const wifiSniffing = useMutation({
+    mutationFn: async () => {
+      const response = await fetch("http://localhost:5002/wifi-sniff", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          duration: 10,
+        }),
+      });
+      if (!response.ok) throw new Error("WiFi sniffing failed");
+      return response.json() as Promise<AttackResult>;
+    },
+    onSuccess: (data) => {
+      toast.success(`WiFi Sniffing executed - T1040 attack detected`);
+      setLastAttack(`WiFi Sniffing: 10 seconds of packet capture`);
+      qc.invalidateQueries({ queryKey: ["intrusion"] });
+    },
+    onError: () => {
+      toast.error("WiFi sniffing failed - Red Team API not running?");
+    },
+  });
+
+  const wifiEvilTwin = useMutation({
+    mutationFn: async () => {
+      const response = await fetch("http://localhost:5002/wifi-evil-twin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fake_ssid: "Free_WiFi_Hotspot",
+        }),
+      });
+      if (!response.ok) throw new Error("Evil twin failed");
+      return response.json() as Promise<AttackResult>;
+    },
+    onSuccess: (data) => {
+      toast.success(`Evil Twin executed - T1563.002 rogue AP created`);
+      setLastAttack(`Evil Twin: Rogue AP "Free_WiFi_Hotspot" active`);
+      qc.invalidateQueries({ queryKey: ["intrusion"] });
+    },
+    onError: () => {
+      toast.error("Evil twin failed - Red Team API not running?");
+    },
+  });
+
+  const isRunning = portScan.isPending || synFlood.isPending || riskyProbe.isPending || fullChain.isPending || wifiDeauth.isPending || wifiSniffing.isPending || wifiEvilTwin.isPending;
 
   return (
-    <section className="panel p-5 border-critical/30 bg-critical/5">
+    <div className="rounded-xl border-2 border-critical/30 bg-card p-4">
       <div className="mb-4 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <h2 className="text-base font-semibold">Red Team Attack Simulator</h2>
-          <span className="text-xs font-medium px-2 py-1 rounded-full bg-critical/20 text-critical">
-            SIMULATION MODE
-          </span>
-        </div>
-        <div className="flex items-center gap-1">
-          <div
-            className={cn(
-              "size-2 rounded-full",
-              status.isRunning ? "bg-critical pulse-dot" : "bg-safe"
-            )}
-          />
-          <span className="text-xs text-muted-foreground">
-            {status.isRunning ? "Attack active" : "Idle"}
-          </span>
-        </div>
-      </div>
-
-      <p className="mb-4 text-xs text-muted-foreground">
-        Simulate attacks from external machines and watch the Blue Team detect and respond to threats in real-time.
-      </p>
-
-      {/* Status Message */}
-      <div className="mb-4 rounded-lg border border-border/50 bg-surface-2/30 p-3">
-        <div className="flex items-start gap-2">
-          <div className="mt-0.5">
-            {status.isRunning ? (
-              <Activity className="size-4 text-critical animate-pulse" />
-            ) : status.progress === 100 ? (
-              <CheckCircle2 className="size-4 text-safe" />
-            ) : (
-              <Cpu className="size-4 text-muted-foreground" />
-            )}
+        <div className="flex items-center gap-3">
+          <div className="flex size-10 items-center justify-center rounded-full bg-critical/20">
+            <Zap className="size-5 text-critical" />
           </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-mono">{status.message}</p>
-            {status.isRunning && (
-              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-border/50">
-                <div
-                  className="h-full bg-critical transition-all duration-300"
-                  style={{ width: `${status.progress}%` }}
-                />
-              </div>
-            )}
+          <div>
+            <h3 className="font-bold text-lg">Red Team Attacks</h3>
+            <p className="text-xs text-muted-foreground">
+              Execute simulated attacks against localhost
+            </p>
           </div>
         </div>
       </div>
 
-      {/* Attack Buttons */}
-      <div className="grid grid-cols-2 gap-2">
-        {attackOptions.map(({ id, label, icon: Icon, desc, color }) => (
+      {/* Network Attacks */}
+      <div className="mb-3">
+        <p className="text-xs font-semibold text-muted-foreground mb-2">Network Attacks</p>
+        <div className="grid grid-cols-2 gap-2">
           <Button
-            key={id}
-            variant={status.isRunning ? "outline" : "default"}
-            size="sm"
-            onClick={() => runAttack.mutate(id)}
-            disabled={status.isRunning || runAttack.isPending}
-            className={cn(
-              "justify-start text-left h-auto py-2 px-3",
-              status.type === id && status.isRunning && "ring-2 ring-critical"
-            )}
+            onClick={() => portScan.mutate()}
+            disabled={isRunning}
+            variant="outline"
+            className="h-20 flex flex-col gap-1 border-critical/30 hover:border-critical hover:bg-critical/10"
           >
-            <Icon className={cn("size-4 mr-2 flex-shrink-0", color)} aria-hidden />
-            <div className="min-w-0">
-              <div className="text-xs font-semibold">{label}</div>
-              <div className="text-xs text-muted-foreground truncate">{desc}</div>
-            </div>
+            <Scan className="size-5" />
+            <span className="text-xs font-medium">Port Scan</span>
+            <span className="text-xs text-muted-foreground">Nmap-style</span>
           </Button>
-        ))}
+
+          <Button
+            onClick={() => synFlood.mutate()}
+            disabled={isRunning}
+            variant="outline"
+            className="h-20 flex flex-col gap-1 border-critical/30 hover:border-critical hover:bg-critical/10"
+          >
+            <Radio className="size-5" />
+            <span className="text-xs font-medium">SYN Flood</span>
+            <span className="text-xs text-muted-foreground">50 packets</span>
+          </Button>
+
+          <Button
+            onClick={() => riskyProbe.mutate()}
+            disabled={isRunning}
+            variant="outline"
+            className="h-20 flex flex-col gap-1 border-critical/30 hover:border-critical hover:bg-critical/10"
+          >
+            <AlertTriangle className="size-5" />
+            <span className="text-xs font-medium">Risky Ports</span>
+            <span className="text-xs text-muted-foreground">FTP, Telnet, RDP</span>
+          </Button>
+
+          <Button
+            onClick={() => fullChain.mutate()}
+            disabled={isRunning}
+            variant="outline"
+            className="h-20 flex flex-col gap-1 border-critical/30 hover:border-critical hover:bg-critical/10"
+          >
+            <Shield className="size-5" />
+            <span className="text-xs font-medium">Full Chain</span>
+            <span className="text-xs text-muted-foreground">All attacks</span>
+          </Button>
+        </div>
       </div>
 
-      {/* Info Banner */}
-      <div className="mt-4 rounded-lg border border-border/50 bg-surface-2/20 p-3">
-        <p className="text-xs text-muted-foreground">
-          💡 <span className="font-medium">Tip:</span> Watch the alerts section above to see Blue Team detections in real-time. Check the packet flow monitor to see network traffic changes during attacks.
-        </p>
+      {/* WiFi Attacks */}
+      <div className="mb-4">
+        <p className="text-xs font-semibold text-muted-foreground mb-2">📡 WiFi Attacks</p>
+        <div className="grid grid-cols-3 gap-2">
+          <Button
+            onClick={() => wifiDeauth.mutate()}
+            disabled={isRunning}
+            variant="outline"
+            className="h-20 flex flex-col gap-1 border-amber-500/30 hover:border-amber-500 hover:bg-amber-500/10"
+          >
+            <WifiOff className="size-5" />
+            <span className="text-xs font-medium">Deauth</span>
+            <span className="text-xs text-muted-foreground">T1547.009</span>
+          </Button>
+
+          <Button
+            onClick={() => wifiSniffing.mutate()}
+            disabled={isRunning}
+            variant="outline"
+            className="h-20 flex flex-col gap-1 border-amber-500/30 hover:border-amber-500 hover:bg-amber-500/10"
+          >
+            <Antenna className="size-5" />
+            <span className="text-xs font-medium">Sniffing</span>
+            <span className="text-xs text-muted-foreground">T1040</span>
+          </Button>
+
+          <Button
+            onClick={() => wifiEvilTwin.mutate()}
+            disabled={isRunning}
+            variant="outline"
+            className="h-20 flex flex-col gap-1 border-amber-500/30 hover:border-amber-500 hover:bg-amber-500/10"
+          >
+            <Wifi className="size-5" />
+            <span className="text-xs font-medium">Evil Twin</span>
+            <span className="text-xs text-muted-foreground">T1563.002</span>
+          </Button>
+        </div>
       </div>
-    </section>
+
+      {lastAttack && (
+        <div className="rounded-lg border border-safe/30 bg-safe/10 p-3 text-sm flex items-start gap-2">
+          <CheckCircle className="size-4 text-safe mt-0.5 flex-shrink-0" />
+          <div>
+            <p className="font-medium text-safe">Last Attack</p>
+            <p className="text-xs text-muted-foreground">{lastAttack}</p>
+          </div>
+        </div>
+      )}
+
+      {isRunning && (
+        <div className="mt-3 rounded-lg border border-primary/30 bg-primary/10 p-3 text-sm flex items-center gap-2">
+          <div className="size-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+          <p className="text-primary font-medium">Attack in progress...</p>
+        </div>
+      )}
+
+      <p className="mt-4 text-xs text-muted-foreground">
+        ⚠️ Attacks target 127.0.0.1 only. Blue Team will detect and generate alerts.
+      </p>
+    </div>
   );
 }

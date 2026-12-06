@@ -62,11 +62,36 @@ export async function collectModuleReports(scanUrl?: string): Promise<ModuleRepo
     });
   }
 
-  reports.push({
-    module: "Red Team",
-    connected: false,
-    note: "No Red Team REST API exists yet.",
-  });
+  // Try Red Team API
+  try {
+    const redTeamResponse = await fetch("http://localhost:5002/health");
+    const redTeamData = await redTeamResponse.json();
+
+    if (redTeamData.status === "ok") {
+      // Get status
+      const statusResponse = await fetch("http://localhost:5002/status");
+      const statusData = await statusResponse.json();
+
+      reports.push({
+        module: "Red Team",
+        connected: true,
+        data: { "/health": redTeamData, "/status": statusData },
+        note: `Connected - ${redTeamData.mode} mode`,
+      });
+    } else {
+      reports.push({
+        module: "Red Team",
+        connected: false,
+        note: "Red Team API returned unexpected response",
+      });
+    }
+  } catch (e) {
+    reports.push({
+      module: "Red Team",
+      connected: false,
+      note: "Red Team API not running on port 5002",
+    });
+  }
   reports.push({
     module: "Attendance",
     connected: false,

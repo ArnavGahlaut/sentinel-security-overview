@@ -61,7 +61,6 @@ function ModuleStatus({ reports }: { reports: ModuleReport[] | null }) {
   const items = reports ?? [
     { module: "Blue Team", connected: false, note: "Not checked yet" },
     { module: "Red Team", connected: false, note: "No Red Team REST API exists yet." },
-    { module: "Attendance", connected: false, note: "No Attendance REST API exists yet." },
   ];
   return (
     <ul className="grid gap-2 sm:grid-cols-3" aria-label="Module connections">

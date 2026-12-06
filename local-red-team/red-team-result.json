@@ -1,0 +1,15 @@
+{
+  "target": "192.168.29.74",
+  "mode": "scan",
+  "started_at": "2026-12-06T05:11:24.283162+00:00",
+  "source_revision": "5a99b69b53d0b86c5906ec17e29a17fae4822942",
+  "blue_team_detection": "not_verified",
+  "result": {
+    "scanned": 81,
+    "open_ports": [],
+    "closed": 81
+  },
+  "status": "completed",
+  "note": "No response does not prove a port is closed; it may be filtered. Blue Team detection is not verified.",
+  "finished_at": "2026-12-06T05:12:14.870987+00:00"
+}

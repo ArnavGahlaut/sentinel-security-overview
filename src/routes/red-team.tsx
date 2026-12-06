@@ -10,6 +10,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { LocalRedTeamRunner } from "@/components/soc/LocalRedTeamRunner";
+import { RedTeamAttackPanel } from "@/components/soc/RedTeamAttackPanel";
+import { WiFiAttackPanel } from "@/components/soc/WiFiAttackPanel";
 import { CONFIRMED_LAB_TARGET } from "@/lib/red-team-lab";
 import {
   expectedBlueTeamSignal,
@@ -279,6 +281,12 @@ function RedTeam() {
         </section>
 
         <div className="min-w-0 space-y-4">
+          {/* Red Team Attack Panel - Network Attacks */}
+          <RedTeamAttackPanel />
+
+          {/* WiFi Attack Panel - Wireless Attacks */}
+          <WiFiAttackPanel />
+
           <section className="panel p-4">
             {selected ? (
               <Explain technique={selected} />

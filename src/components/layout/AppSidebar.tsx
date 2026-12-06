@@ -9,7 +9,6 @@ import {
   Settings as SettingsIcon,
   Swords,
   Bot,
-  CalendarCheck,
   PanelLeftClose,
   PanelLeftOpen,
 } from "lucide-react";
@@ -33,7 +32,6 @@ const blueTeam: NavItem[] = [
 
 const redTeam: NavItem[] = [{ label: "Technique Catalog", to: "/red-team", icon: Swords }];
 const jarvis: NavItem[] = [{ label: "AI Assistant", to: "/assistant", icon: Bot }];
-const attendance: NavItem[] = [{ label: "Attendance", to: "/attendance", icon: CalendarCheck }];
 
 const bottom: NavItem[] = [
   { label: "Reports", to: "/reports", icon: FileText },
@@ -136,12 +134,11 @@ export function AppSidebar({
             <Group title="Blue Team" items={blueTeam} collapsed={collapsed} />
             <Group title="Red Team" items={redTeam} collapsed={collapsed} />
             <Group title="Assistant" items={jarvis} collapsed={collapsed} />
-            <Group title="Attendance" items={attendance} collapsed={collapsed} />
             <div className="my-3 border-t border-border/60" />
             <Group items={bottom} collapsed={collapsed} />
           </>
         ) : (
-          <Group items={attendance} collapsed={collapsed} />
+          <Group items={primary} collapsed={collapsed} />
         )}
       </nav>
 
